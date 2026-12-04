@@ -23,10 +23,9 @@ export class LoginTransactionRepositoryRedisImpl implements LoginTransactionRepo
     const client = this.redisHelper?.getClient();
     if (client && client.status === 'ready') {
       const raw = await client.get(this.key(transactionId));
-      if (!raw) {
-        return null;
+      if (raw) {
+        return this.deserialize(raw);
       }
-      return this.deserialize(raw);
     }
     return this.store.get(transactionId) ?? null;
   }

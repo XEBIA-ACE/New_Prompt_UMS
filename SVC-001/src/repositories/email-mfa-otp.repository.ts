@@ -33,10 +33,9 @@ export class EmailMfaOtpRepositoryRedisImpl implements EmailMfaOtpRepository {
     const client = this.redisHelper?.getClient();
     if (client && client.status === 'ready') {
       const raw = await client.get(this.key(loginTransactionId));
-      if (!raw) {
-        return [];
+      if (raw) {
+        return this.deserializeList(raw);
       }
-      return this.deserializeList(raw);
     }
     return [...(this.otpsByTransaction.get(loginTransactionId) ?? [])];
   }

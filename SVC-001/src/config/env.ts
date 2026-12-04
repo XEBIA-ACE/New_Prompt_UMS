@@ -96,6 +96,10 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): AppEnvConfi
   const rawFormat = parseOptionalString(env.OTP_FORMAT);
   const otpFormat: 'numeric' | 'alphanumeric' =
     rawFormat === 'alphanumeric' ? 'alphanumeric' : 'numeric';
+  const otpLength = parsePositiveInt(env.OTP_LENGTH, 6, 'OTP_LENGTH');
+  if (otpLength < 4 || otpLength > 16) {
+    throw new Error('Environment variable OTP_LENGTH must be between 4 and 16');
+  }
 
   return {
     serviceName: parseOptionalString(env.SERVICE_NAME) ?? 'SVC-001',
@@ -119,7 +123,7 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): AppEnvConfi
       tls: parseBoolean(env.REDIS_TLS, false),
     },
     otp: {
-      length: parsePositiveInt(env.OTP_LENGTH, 6, 'OTP_LENGTH'),
+      length: otpLength,
       format: otpFormat,
       validitySeconds: parsePositiveInt(env.OTP_VALIDITY_SECONDS, 300, 'OTP_VALIDITY_SECONDS'),
       clockSkewSeconds: parseNonNegativeInt(

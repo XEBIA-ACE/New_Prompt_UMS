@@ -24,13 +24,13 @@ export class PasswordAuthenticationService {
       return { status: 'invalid' };
     }
 
-    if (user.isLocked) {
-      return { status: 'locked', user };
-    }
-
     const matches = await this.passwordHasher.verify(password, user.passwordHash);
     if (!matches) {
       return { status: 'invalid' };
+    }
+
+    if (user.isLocked) {
+      return { status: 'locked', user };
     }
 
     return { status: 'valid', user };

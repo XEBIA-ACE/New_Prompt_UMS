@@ -43,7 +43,7 @@ export function extractBearerToken(req: Request): string | null {
   if (!header) {
     return null;
   }
-  const match = /^Bearer\s+(\S+)$/.exec(header.trim());
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
   return match ? match[1] : null;
 }
 

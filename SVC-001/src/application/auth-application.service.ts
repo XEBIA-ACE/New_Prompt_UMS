@@ -97,7 +97,10 @@ export class AuthApplicationService {
       'email',
       'OPEN',
       now,
-      new Date(now.getTime() + otpConfig.validityWindowSeconds * 1000),
+      new Date(
+        now.getTime() +
+          (otpConfig.validityWindowSeconds + otpConfig.clockSkewToleranceSeconds) * 1000,
+      ),
     );
     await this.loginTransactionRepository.save(transaction);
 

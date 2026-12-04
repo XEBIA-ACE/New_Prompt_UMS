@@ -20,27 +20,34 @@ export class LoginTransactionRepositoryRedisImpl implements LoginTransactionRepo
   constructor(private readonly redisHelper?: RedisConnectionHelper) {}
 
   async findById(transactionId: string): Promise<LoginTransaction | null> {
-    const client = this.redisHelper?.getClient();
-    if (client && client.status === 'ready') {
+    const client = await this.getConnectedClient();
+    if (client) {
       const raw = await client.get(this.key(transactionId));
-      if (raw) {
-        return this.deserialize(raw);
-      }
+      return raw ? this.deserialize(raw) : null;
     }
     return this.store.get(transactionId) ?? null;
   }
 
   async save(transaction: LoginTransaction): Promise<LoginTransaction> {
-    const client = this.redisHelper?.getClient();
-    if (client && client.status === 'ready') {
+    const client = await this.getConnectedClient();
+    if (client) {
       const ttlSeconds = Math.max(
         1,
         Math.ceil((transaction.expiresAt.getTime() - Date.now()) / 1000),
       );
       await client.set(this.key(transaction.id), this.serialize(transaction), 'EX', ttlSeconds);
+      return transaction;
     }
     this.store.set(transaction.id, transaction);
     return transaction;
+  }
+
+  private async getConnectedClient() {
+    const client = this.redisHelper?.getClient() ?? null;
+    if (client && client.status === 'wait') {
+      await client.connect();
+    }
+    return client;
   }
 
   private key(transactionId: string): string {

@@ -30,17 +30,34 @@ export class EmailMfaOtpRepositoryRedisImpl implements EmailMfaOtpRepository {
   }
 
   async findAllByTransactionId(loginTransactionId: string): Promise<EmailMfaOtp[]> {
-    const client = this.redisHelper?.getClient();
-    if (client && client.status === 'ready') {
+    const client = await this.getConnectedClient();
+    if (client) {
       const raw = await client.get(this.key(loginTransactionId));
-      if (raw) {
-        return this.deserializeList(raw);
-      }
+      return raw ? this.deserializeList(raw) : [];
     }
     return [...(this.otpsByTransaction.get(loginTransactionId) ?? [])];
   }
 
   async save(otp: EmailMfaOtp): Promise<EmailMfaOtp> {
+    const client = await this.getConnectedClient();
+    if (client) {
+      const existing = await this.findAllByTransactionId(otp.loginTransactionId);
+      const index = existing.findIndex((item) => item.id === otp.id);
+      if (index >= 0) {
+        existing[index] = otp;
+      } else {
+        existing.push(otp);
+      }
+      const ttlSeconds = Math.max(60, Math.ceil((otp.expiresAt.getTime() - Date.now()) / 1000));
+      await client.set(
+        this.key(otp.loginTransactionId),
+        this.serializeList(existing),
+        'EX',
+        ttlSeconds,
+      );
+      return otp;
+    }
+
     const existing = [...(this.otpsByTransaction.get(otp.loginTransactionId) ?? [])];
     const index = existing.findIndex((item) => item.id === otp.id);
     if (index >= 0) {
@@ -49,19 +66,15 @@ export class EmailMfaOtpRepositoryRedisImpl implements EmailMfaOtpRepository {
       existing.push(otp);
     }
     this.otpsByTransaction.set(otp.loginTransactionId, existing);
-
-    const client = this.redisHelper?.getClient();
-    if (client && client.status === 'ready') {
-      const ttlSeconds = Math.max(60, Math.ceil((otp.expiresAt.getTime() - Date.now()) / 1000));
-      await client.set(
-        this.key(otp.loginTransactionId),
-        this.serializeList(existing),
-        'EX',
-        ttlSeconds,
-      );
-    }
-
     return otp;
+  }
+
+  private async getConnectedClient() {
+    const client = this.redisHelper?.getClient() ?? null;
+    if (client && client.status === 'wait') {
+      await client.connect();
+    }
+    return client;
   }
 
   private key(loginTransactionId: string): string {

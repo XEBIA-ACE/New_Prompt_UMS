@@ -60,7 +60,10 @@ export function createApp(envConfig: AppEnvConfig = loadEnvConfig()): AppContain
 
   const userRepository = new UserRepositoryJpaImpl(dbHelper);
   const loginTransactionRepository = new LoginTransactionRepositoryRedisImpl(redisHelper);
-  const emailMfaOtpRepository = new EmailMfaOtpRepositoryRedisImpl(redisHelper);
+  const emailMfaOtpRepository = new EmailMfaOtpRepositoryRedisImpl(
+    redisHelper,
+    configProvider.getOtpConfig().clockSkewToleranceSeconds,
+  );
 
   const cryptoRandomProvider = new CryptoRandomProvider();
   const passwordHasher = new PasswordHasher();

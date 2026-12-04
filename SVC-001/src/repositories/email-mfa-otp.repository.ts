@@ -19,7 +19,10 @@ export interface EmailMfaOtpRepository {
 export class EmailMfaOtpRepositoryRedisImpl implements EmailMfaOtpRepository {
   private readonly otpsByTransaction = new Map<string, EmailMfaOtp[]>();
 
-  constructor(private readonly redisHelper?: RedisConnectionHelper) {}
+  constructor(
+    private readonly redisHelper?: RedisConnectionHelper,
+    private readonly clockSkewToleranceSeconds: number = 0,
+  ) {}
 
   async findLatestByTransactionId(loginTransactionId: string): Promise<EmailMfaOtp | null> {
     const all = await this.findAllByTransactionId(loginTransactionId);
@@ -48,7 +51,10 @@ export class EmailMfaOtpRepositoryRedisImpl implements EmailMfaOtpRepository {
       } else {
         existing.push(otp);
       }
-      const ttlSeconds = Math.max(60, Math.ceil((otp.expiresAt.getTime() - Date.now()) / 1000));
+      const ttlSeconds = Math.max(
+        60,
+        Math.ceil((otp.expiresAt.getTime() - Date.now()) / 1000) + this.clockSkewToleranceSeconds,
+      );
       await client.set(
         this.key(otp.loginTransactionId),
         this.serializeList(existing),

@@ -31,8 +31,12 @@ export function createPostgresConnectionHelper(
           password: dbConfig.password,
         };
 
-    if (dbConfig.sslMode === 'require') {
-      poolConfig.ssl = { rejectUnauthorized: false };
+    if (
+      dbConfig.sslMode === 'require' ||
+      dbConfig.sslMode === 'verify-ca' ||
+      dbConfig.sslMode === 'verify-full'
+    ) {
+      poolConfig.ssl = { rejectUnauthorized: true };
     }
 
     pool = new Pool(poolConfig);

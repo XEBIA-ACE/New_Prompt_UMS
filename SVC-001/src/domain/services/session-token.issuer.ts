@@ -12,6 +12,7 @@ interface StoredTokenRecord {
   userId: string;
   expiresAt: number;
   revoked: boolean;
+  linkedRefreshToken?: string;
 }
 
 /**
@@ -37,6 +38,7 @@ export class SessionTokenIssuer {
       userId,
       expiresAt: now + expiresIn * 1000,
       revoked: false,
+      linkedRefreshToken: refreshToken,
     });
 
     this.refreshTokens.set(refreshToken, {
@@ -75,6 +77,12 @@ export class SessionTokenIssuer {
       return false;
     }
     record.revoked = true;
+    if (record.linkedRefreshToken) {
+      const refreshRecord = this.refreshTokens.get(record.linkedRefreshToken);
+      if (refreshRecord) {
+        refreshRecord.revoked = true;
+      }
+    }
     return true;
   }
 }

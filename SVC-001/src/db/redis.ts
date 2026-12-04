@@ -42,6 +42,9 @@ export function createRedisConnectionHelper(
         port: redisConfig.port,
       });
     }
+    client.on('error', () => {
+      // Prevent unhandled 'error' events on idle Redis disconnects from crashing the process.
+    });
   }
 
   return {

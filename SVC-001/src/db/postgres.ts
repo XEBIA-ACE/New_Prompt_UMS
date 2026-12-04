@@ -40,6 +40,9 @@ export function createPostgresConnectionHelper(
     }
 
     pool = new Pool(poolConfig);
+    pool.on('error', () => {
+      // Prevent unhandled 'error' events on idle client disconnects from crashing the process.
+    });
   }
 
   return {
